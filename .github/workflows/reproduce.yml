@@ -25,6 +25,9 @@ jobs:
           pixi-version: v0.83.0
           locked: true   # fail if pixi.lock does not match pixi.toml
 
+      - name: Test QC and paired comparisons
+        run: pixi run -e pipeline python -m unittest discover -s tests
+
       - name: Rebuild every result from raw data
         run: pixi run reproduce
 

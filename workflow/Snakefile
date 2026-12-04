@@ -9,6 +9,9 @@ rule all:
         "results/qc/metadata_consistency.tsv",
         "results/qc/overview.json",
         "results/qc/distributions.png",
+        "results/paired_expression.tsv",
+        "results/paired_summary.tsv",
+        "results/paired_expression.png",
 
 
 
@@ -62,3 +65,21 @@ rule assess_quality:
     shell:
         "python {input.script:q} --input {input.h5ad:q} --config {input.config:q} "
         "--output-dir {params.output_dir:q} > {log:q} 2>&1"
+
+rule compare_paired_expression:
+    input:
+        donors="results/expression_by_donor.tsv",
+        qc="results/qc/donor_pairs.tsv",
+        config="config/config.yaml",
+        script="scripts/compare_paired_expression.py",
+        environment="pixi.lock",
+    output:
+        pairs="results/paired_expression.tsv",
+        summary="results/paired_summary.tsv",
+        figure="results/paired_expression.png",
+    log:
+        "results/logs/compare_paired_expression.log",
+    shell:
+        "python {input.script:q} --donors {input.donors:q} --qc {input.qc:q} "
+        "--config {input.config:q} --pairs {output.pairs:q} --summary {output.summary:q} "
+        "--figure {output.figure:q} > {log:q} 2>&1"
