@@ -3,6 +3,13 @@ rule all:
         "data/processed/kang_counts.h5ad",
         "results/expression_per_cell.tsv",
         "results/expression_by_donor.tsv",
+        "results/qc/per_cell.tsv",
+        "results/qc/sample_summary.tsv",
+        "results/qc/donor_pairs.tsv",
+        "results/qc/metadata_consistency.tsv",
+        "results/qc/overview.json",
+        "results/qc/distributions.png",
+
 
 
 rule convert_data:
@@ -20,6 +27,7 @@ rule convert_data:
 
 rule extract_expression:
     input:
+        qc="results/qc/overview.json",
         h5ad="data/processed/kang_counts.h5ad",
         config="config/config.yaml",
         script="scripts/extract_expression.py",
@@ -33,3 +41,24 @@ rule extract_expression:
         "python {input.script:q} --input {input.h5ad:q} --config {input.config:q} "
         "--cells-output {output.cells:q} --donors-output {output.donors:q} "
         "> {log:q} 2>&1"
+
+rule assess_quality:
+    input:
+        h5ad="data/processed/kang_counts.h5ad",
+        config="config/config.yaml",
+        script="scripts/assess_quality.py",
+        environment="pixi.lock",
+    output:
+        cells="results/qc/per_cell.tsv",
+        samples="results/qc/sample_summary.tsv",
+        pairs="results/qc/donor_pairs.tsv",
+        consistency="results/qc/metadata_consistency.tsv",
+        overview="results/qc/overview.json",
+        figure="results/qc/distributions.png",
+    log:
+        "results/logs/assess_quality.log",
+    params:
+        output_dir="results/qc",
+    shell:
+        "python {input.script:q} --input {input.h5ad:q} --config {input.config:q} "
+        "--output-dir {params.output_dir:q} > {log:q} 2>&1"
