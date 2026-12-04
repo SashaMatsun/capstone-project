@@ -1,0 +1,114 @@
+---
+title: "ISG15 expression after IFN-β stimulation"
+subtitle: "A paired comparison in CD14+ monocytes from lupus donors"
+author: "Aleksandr Matsun"
+format:
+  html:
+    embed-resources: true
+    toc: true
+    code-fold: true
+    code-tools: true
+jupyter: python3
+bibliography: references.bib
+---
+
+## Question and data
+
+How much does ISG15 expression change after IFN-β stimulation in CD14+ monocytes, and how consistent is that change across donors?
+
+Kang and colleagues profiled peripheral blood mononuclear cells (PBMCs) from lupus donors under matched control and IFN-β stimulation conditions [@kang2018]. This analysis uses the archived single-cell count matrix and its donor, condition and cell-type annotations [@dimitrov2023]. Each donor contributes one paired comparison.
+
+```{python}
+from pathlib import Path
+from importlib.metadata import version
+import json
+import platform
+import subprocess
+import pandas as pd
+
+results = Path("../results")
+qc = results / "qc"
+overview = json.loads((qc / "overview.json").read_text())
+samples = pd.read_csv(qc / "sample_summary.tsv", sep="\t")
+mono = samples.loc[samples.cell_type.eq("CD14+ Monocytes")]
+pairs = pd.read_csv(results / "paired_expression.tsv", sep="\t")
+summary = pd.read_csv(results / "paired_summary.tsv", sep="\t")
+target = summary.query("cell_type == 'CD14+ Monocytes' and gene == 'ISG15'").squeeze(axis=0)
+pairs = pairs.query("cell_type == 'CD14+ Monocytes' and gene == 'ISG15'")
+```
+
+```{python}
+#| label: tbl-cohort
+#| tbl-cap: "Cells and distinct donors represented in the archived dataset."
+rows = []
+for label, conditions in [("Control", ["ctrl"]), ("Stimulated", ["stim"]),
+                          ("Overall", ["ctrl", "stim"])]:
+    subset = samples.loc[samples.condition.isin(conditions) & samples.n_cells.gt(0)]
+    rows.append([label, subset.patient.nunique(), subset.n_cells.sum(),
+                 subset.loc[subset.cell_type.eq("CD14+ Monocytes"), "n_cells"].sum()])
+pd.DataFrame(rows, columns=["Condition", "Donors", "PBMCs", "CD14+ monocytes"]).style.hide(axis="index").format(thousands=",")
+```
+
+## Quality assessment
+
+Library size is the total count across retained features in a cell. The number of genes with a positive count measures how many distinct genes were detected. [The donor QC table](#tbl-qc) compares the medians within each donor, while [the distribution figure](#fig-qc) shows the spread among individual monocytes.
+
+```{python}
+#| label: tbl-qc
+#| tbl-cap: "Monocyte yield and median per-cell measurements by donor and condition."
+metrics = mono.rename(columns={"n_cells": "Cells", "median_total_counts": "Counts per cell",
+                               "median_genes_detected": "Genes per cell",
+                               "patient": "Donor", "condition": "Condition"})
+wide = metrics.pivot(index="Donor", columns="Condition",
+                     values=["Cells", "Counts per cell", "Genes per cell"])
+wide.style.format("{:,.1f}").format("{:,.0f}", subset=[("Cells", "ctrl"), ("Cells", "stim")])
+```
+
+```{python}
+#| label: tbl-checks
+#| tbl-cap: "Pair coverage and checks on the retained count matrix."
+consistency = pd.read_csv(qc / "metadata_consistency.tsv", sep="\t")
+checks = [
+    ("Complete donor pairs", overview["n_complete_selected_pairs"]),
+    ("Incomplete donor pairs", overview["n_incomplete_selected_pairs"]),
+    ("Cells with zero total counts", overview["n_zero_total_count_cells"]),
+    ("Genes with the mitochondrial prefix", overview["n_mitochondrial_genes"]),
+]
+for row in consistency.itertuples():
+    checks.append((f"{row.stored_column} mismatches / cells compared",
+                   f"{row.n_mismatched:,} / {row.n_compared:,}"))
+pd.DataFrame(checks, columns=["Check", "Result"]).style.hide(axis="index")
+```
+
+![Per-cell count and detected-gene distributions in CD14+ monocytes, grouped by donor and condition.](../results/qc/distributions.png){#fig-qc}
+
+Both conditions are represented for each donor in the paired table. The analysis uses the archived cell annotations without additional cell filtering. No retained feature matched the mitochondrial prefix, so mitochondrial count fractions could not be assessed. These checks also leave doublets and ambient RNA unquantified.
+
+## Paired ISG15 expression
+
+Within each donor and condition, the workflow sums ISG15 counts across CD14+ monocytes, divides by the total counts across all retained genes in those cells, and multiplies by one million. The resulting counts per million (CPM) measure relative expression. Each donor's log₂ fold change is the base-two logarithm of stimulated CPM divided by control CPM.
+
+![Donor-level ISG15 expression on a logarithmic CPM axis. Each line joins the control and stimulated samples from one donor.](../results/paired_expression.png){#fig-paired}
+
+```{python}
+#| label: tbl-paired
+#| tbl-cap: "Values underlying the paired expression figure. Positive log₂ fold changes indicate higher relative expression after stimulation."
+pairs[["patient", "cpm_control", "cpm_stimulated", "log2_fold_change"]].set_axis(
+    ["Donor", "Control CPM", "Stimulated CPM", "Log₂ fold change"], axis=1
+).style.hide(axis="index").format(precision=2, thousands=",")
+```
+
+ISG15 expression increased in **`{python} int(target.n_increased)` of `{python} int(target.n_pairs)` donors**. The median within-donor log₂ fold change was **`{python} f"{target.median_log2_fold_change:.2f}"`**. The two-sided exact sign test gave **p = `{python} f"{target.p_value:.8g}"`**. This test asks whether increases and decreases are equally likely among donors with a nonzero change. The paired estimates in [the donor expression table](#tbl-paired) show how the magnitude varied across this cohort.
+
+## Software and reproducibility
+
+From the repository root, run `pixi run reproduce` to verify the input checksum and build the analysis and this report. Pixi records the environment in `pixi.lock`. Snakemake tracks the inputs to each step, and the report reads the resulting tables and figures.
+
+```{python}
+software = {"Python": platform.python_version(),
+            "Quarto": subprocess.check_output(["quarto", "--version"], text=True).strip()}
+software.update({name: version(name) for name in ["snakemake", "anndata", "pandas", "scipy", "matplotlib"]})
+pd.DataFrame(software.items(), columns=["Software", "Version"]).style.hide(axis="index")
+```
+
+### References

@@ -12,6 +12,7 @@ rule all:
         "results/paired_expression.tsv",
         "results/paired_summary.tsv",
         "results/paired_expression.png",
+        "reports/isg15-report.html",
 
 
 
@@ -83,3 +84,22 @@ rule compare_paired_expression:
         "python {input.script:q} --donors {input.donors:q} --qc {input.qc:q} "
         "--config {input.config:q} --pairs {output.pairs:q} --summary {output.summary:q} "
         "--figure {output.figure:q} > {log:q} 2>&1"
+
+rule render_report:
+    input:
+        report="reports/isg15-report.qmd",
+        bibliography="reports/references.bib",
+        environment="pixi.lock",
+        samples="results/qc/sample_summary.tsv",
+        overview="results/qc/overview.json",
+        consistency="results/qc/metadata_consistency.tsv",
+        qc_figure="results/qc/distributions.png",
+        pairs="results/paired_expression.tsv",
+        summary="results/paired_summary.tsv",
+        paired_figure="results/paired_expression.png",
+    output:
+        "reports/isg15-report.html",
+    log:
+        "results/logs/render_report.log",
+    shell:
+        "quarto render {input.report:q} > {log:q} 2>&1"
