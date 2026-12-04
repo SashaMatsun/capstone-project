@@ -85,21 +85,33 @@ rule compare_paired_expression:
         "--config {input.config:q} --pairs {output.pairs:q} --summary {output.summary:q} "
         "--figure {output.figure:q} > {log:q} 2>&1"
 
-rule render_report:
+rule prepare_report:
     input:
-        report="reports/isg15-report.qmd",
-        bibliography="reports/references.bib",
+        template="reports/isg15-report.qmd",
+        script="scripts/prepare_report.py",
         environment="pixi.lock",
         samples="results/qc/sample_summary.tsv",
         overview="results/qc/overview.json",
         consistency="results/qc/metadata_consistency.tsv",
-        qc_figure="results/qc/distributions.png",
         pairs="results/paired_expression.tsv",
         summary="results/paired_summary.tsv",
+    output:
+        temp("reports/_isg15-prepared.qmd"),
+    shell:
+        "python {input.script:q} --template {input.template:q} --samples {input.samples:q} "
+        "--overview {input.overview:q} --consistency {input.consistency:q} "
+        "--pairs {input.pairs:q} --summary {input.summary:q} --output {output:q}"
+
+rule render_report:
+    input:
+        report="reports/_isg15-prepared.qmd",
+        bibliography="reports/references.bib",
+        environment="pixi.lock",
+        qc_figure="results/qc/distributions.png",
         paired_figure="results/paired_expression.png",
     output:
         "reports/isg15-report.html",
     log:
         "results/logs/render_report.log",
     shell:
-        "quarto render {input.report:q} > {log:q} 2>&1"
+        "quarto render {input.report:q} --no-execute > {log:q} 2>&1"
