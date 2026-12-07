@@ -1,8 +1,5 @@
-# notebooks
+# Notebooks
 
-Jupyter notebooks for exploring data and trying ideas.
-
-- Start Jupyter with `pixi run jupyter lab`.
-- Restart the kernel and run all cells before you commit a notebook.
-- Move code that you reuse into `scripts/`, and results that you report into
-  a Quarto report in `reports/`.
+This directory is reserved for exploratory Jupyter notebooks. The current
+reproducible analysis does not depend on a notebook: all analysis steps are
+implemented as Python scripts and connected by the Snakemake workflow.

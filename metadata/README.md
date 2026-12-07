@@ -1,11 +1,27 @@
-# metadata
+# Data metadata
 
-Small text files that describe the data. They are committed to Git.
+This directory records the provenance and identity of the raw dataset used by
+the project. Both files are committed to Git.
 
-Typical files:
+## `sources.tsv`
 
-- `samples.tsv`: one row per sample (ID, source accession, condition, file names).
-- `sources.tsv`: where each raw file is downloaded from, with the provider's checksum.
-- `checksums.sha256`: checksums of the raw files you keep, so anyone can check
-  they have the same data (`shasum -a 256 -c metadata/checksums.sha256`).
-- `README.md` (this file): a data dictionary that explains every column.
+One row describes `kang_counts_25k.RDS`. Its columns are:
+
+| Column | Meaning |
+|---|---|
+| `url` | Zenodo download URL for the RDS file |
+| `md5` | MD5 published by the data provider |
+| `dest` | Expected path of the downloaded raw file |
+| `doi` | DOI of the archived dataset |
+| `license` | Dataset license |
+| `original_study` | Accession of the original Kang et al. study |
+
+## `checksums.sha256`
+
+This file contains the project SHA-256 for the exact RDS bytes. The download
+script checks both this value and the provider's MD5. Verify an existing local
+copy with:
+
+```bash
+pixi run verify-data
+```

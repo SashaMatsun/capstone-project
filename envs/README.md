@@ -1,8 +1,8 @@
-# envs
+# Environment exports
 
-Conda environment files for people who do not use Pixi. Generate them from
-`pixi.toml` instead of writing them by hand, for example:
+This directory is reserved for optional Conda environment exports. The current
+software specification is maintained in `pixi.toml`, and exact resolved package
+versions are recorded in `pixi.lock`.
 
-    pixi workspace export conda-environment envs/environment.yml
-
-`pixi.toml` and `pixi.lock` stay the source of truth.
+No separate Conda export is required to reproduce the current project with
+Pixi, Docker, or Apptainer.

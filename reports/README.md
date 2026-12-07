@@ -1,6 +1,13 @@
-# Reports
+# Report
 
-Run `pixi run reproduce` from the repository root to build `reports/isg15-report.html`.
-Edit the narrative and captions in `isg15-report.qmd` and table formatting in
-`scripts/prepare_report.py`. Snakemake fills the template with the current results,
-then Quarto renders the populated document into self-contained HTML.
+This directory contains:
+
+- `isg15-report.qmd`: Quarto source containing the narrative, captions, and
+  placeholders for generated tables and statistics;
+- `references.bib`: citations for the dataset and original study;
+- `isg15-report.html`: generated self-contained report, excluded from Git.
+
+During `pixi run reproduce`, `scripts/prepare_report.py` fills the template from
+the current QC and paired-analysis outputs. Quarto then renders the populated
+document without a Jupyter kernel. Snakemake rebuilds the report whenever its
+source or any contributing result changes.
