@@ -1,11 +1,9 @@
-# data/raw
+# Raw data
 
-Raw data exactly as you received it.
+The workflow downloads the unmodified Zenodo file
+`kang_counts_25k.RDS` into this directory. Its source, DOI, license, provider
+MD5, and project SHA-256 are recorded under `metadata/`.
 
-- **Never edit these files.** If something needs fixing, fix it in code and
-  write the result to `data/processed/`.
-- Get the files with a script (for example `pixi run download`), not by hand,
-  so anyone can get the same files.
-- Record where each file comes from and its checksum in `metadata/`.
-- The files are not committed to Git (see `.gitignore`); the download script
-  and the checksums are.
+The RDS file is excluded from Git. `python scripts/download_data.py` downloads
+and verifies it, and `python scripts/download_data.py --verify-only` checks an
+existing copy. Derived files are written under `data/processed/`.

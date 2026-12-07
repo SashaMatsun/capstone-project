@@ -1,7 +1,14 @@
-# containers
+# Containers
 
-Recipes for container images of this project's environment:
+This directory contains two recipes for the project's locked `pipeline`
+software environment:
 
-- `Dockerfile`: builds an image whose software comes from `pixi.lock`
-  (lesson 08), so the container and your laptop cannot drift apart.
-- `apptainer.def`: the same for HPC clusters that use Apptainer.
+- `Dockerfile` installs an environment from `pixi.toml` and `pixi.lock`, then
+  copies it into an Ubuntu runtime image;
+- `apptainer.def` converts the published Docker image into an Apptainer image
+  suitable for Linux clusters.
+
+The container holds the software environment. At runtime, the repository is
+mounted at `/work`, allowing the same image to execute the checked-out analysis
+code and write results back to the host. Complete build and run commands are in
+the main `README.md`.
