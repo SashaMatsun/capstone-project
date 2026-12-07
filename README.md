@@ -27,6 +27,10 @@ After a successful run, the principal outputs are:
 Generated data, results, and HTML are ignored by Git because the workflow can
 rebuild them.
 
+## Study results
+
+Across eight matched lupus donors, ISG15 expression in CD14+ monocytes increased after IFN-b stimulation in all eight donors. The median within-donor log fold change was 7.1765. A two-sided exact sign test gave p = 0.0078125.
+
 ## Reproduce with Pixi
 
 This is the recommended way to run the project on Linux or macOS. It requires
